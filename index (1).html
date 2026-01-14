@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fool.lab</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{background:#fafafa;color:#111}
+
+#app{
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:40px;
+}
+
+.hidden{display:none}
+
+h1{font-size:64px}
+h2{font-size:42px}
+.small{opacity:.6;margin-top:10px}
+
+button{
+  padding:12px 26px;
+  border:none;
+  border-radius:30px;
+  background:#000;
+  color:#fff;
+  cursor:pointer;
+}
+button:hover{transform:scale(1.05)}
+
+.menu{margin-top:30px;display:flex;gap:20px;flex-wrap:wrap;justify-content:center}
+
+/* ---------- EGG ---------- */
+.egg{
+  width:180px;height:240px;
+  background:#fff;
+  border-radius:50% 50% 45% 45%;
+  box-shadow:inset -10px -20px 0 rgba(0,0,0,.1);
+  cursor:pointer;
+  margin:30px auto;
+  position:relative;
+}
+.crack{position:absolute;width:3px;height:60%;background:#000;opacity:0}
+.c1{left:50%;top:20%}
+.c2{left:40%;top:30%;transform:rotate(20deg)}
+.c3{left:60%;top:30%;transform:rotate(-20deg)}
+
+/* ---------- SAVE ONE FOOL ---------- */
+.elevator-container{display:flex;justify-content:center;gap:40px;margin:30px 0;position:relative;height:300px;}
+.elevator{width:120px;height:80px;background:#444;color:#fff;display:flex;align-items:center;justify-content:center;border-radius:10px;position:absolute;top:0;transition:top 4s linear;}
+.countdown{font-size:22px;margin:10px 0}
+.voteResult{margin-top:20px;font-size:18px}
+footer{margin-top:40px;opacity:.6}
+</style>
+</head>
+
+<body>
+
+<div id="app">
+
+<!-- MAIN PAGE -->
+<div id="home">
+  <h1>Fool.lab</h1>
+  <p class="small">Small experiments. Big foolishness.</p>
+  <p class="small">New games & strange experiments coming soon…</p>
+
+  <div class="menu">
+    <button onclick="showEgg()">Click to Crack</button>
+    <button onclick="showSave()">Save One Fool</button>
+  </div>
+
+  <footer>
+    Support me with money to help fools like you<br><br>
+    <button onclick="support()">Support Me</button>
+  </footer>
+</div>
+
+<!-- EGG GAME -->
+<div id="egg" class="hidden">
+  <h2>Click to Crack</h2>
+
+  <div class="egg" onclick="clickEgg()">
+    <div class="crack c1"></div>
+    <div class="crack c2"></div>
+    <div class="crack c3"></div>
+  </div>
+
+  <p id="eggCount"></p>
+  <p id="eggLine"></p>
+  <p id="eggPower"></p>
+  <p id="eggTimer"></p><br>
+
+  <button onclick="back()">Back</button>
+</div>
+
+<!-- SAVE ONE FOOL -->
+<div id="save" class="hidden">
+  <h2>Save One Fool</h2>
+  <p id="scenario" class="small"></p>
+
+  <div class="countdown" id="saveCountdown">4</div>
+  <div class="elevator-container">
+    <div class="elevator" id="eLeft"></div>
+    <div class="elevator" id="eRight"></div>
+  </div>
+
+  <div>
+    <button onclick="vote(0)" id="leftBtn"></button>
+    <button onclick="vote(1)" id="rightBtn"></button>
+  </div>
+
+  <p class="voteResult" id="voteResult"></p>
+  <button id="nextBtn" onclick="nextSave()" class="hidden">Next</button>
+  <br><br>
+  <button onclick="back()">Back</button>
+</div>
+
+</div>
+
+<script>
+/* ---------- NAV ---------- */
+function showEgg(){home.classList.add("hidden"); egg.classList.remove("hidden");}
+function showSave(){home.classList.add("hidden"); save.classList.remove("hidden"); startSave();}
+function back(){egg.classList.add("hidden"); save.classList.add("hidden"); home.classList.remove("hidden");}
+
+/* ---------- EGG GAME ---------- */
+let totalClicks = 100000009, eggClicks = 0, multiplier = 1, powerTimer, powerCountdown;
+const cracks = document.querySelectorAll(".crack");
+const eggLines = ["The egg is disappointed.","Your finger questions you.","This is a life choice.","The egg remembers.","You could stop. You won’t.","Somewhere, a chicken laughs."];
+let usedEggLines = [];
+
+function clickEgg(){
+  if(totalClicks<=0) return;
+  eggClicks += multiplier;
+  totalClicks -= multiplier;
+
+  if(eggClicks>=1000) cracks[0].style.opacity=1;
+  if(eggClicks>=5000) cracks[1].style.opacity=1;
+  if(eggClicks>=10000) cracks[2].style.opacity=1;
+
+  if(usedEggLines.length===eggLines.length) usedEggLines=[];
+  let line;
+  do{line = eggLines[Math.random()*eggLines.length|0]}while(usedEggLines.includes(line));
+  usedEggLines.push(line);
+
+  eggCount.innerText = `${totalClicks.toLocaleString()} clicks left`;
+  eggLine.innerText = line;
+
+  // Powers
+  const powerLevels = [
+    {click:10,desc:"x2 clicks"}, {click:50,desc:"+2 per click"}, 
+    {click:100,desc:"+5 per click"}, {click:500,desc:"x3 clicks"}
+  ];
+  for(let p of powerLevels) if(eggClicks===p.click) applyPower(p.desc);
+
+  if(totalClicks<=0){eggLine.innerText="You did it. Was it worth it?"; eggPower.innerText=""; eggTimer.innerText="";}
+}
+
+function applyPower(desc){
+  if(powerTimer) clearTimeout(powerTimer);
+  if(powerCountdown) clearInterval(powerCountdown);
+  let extra=0;
+  if(desc.includes("x2")) multiplier=2; else if(desc.includes("x3")) multiplier=3; else multiplier=1;
+  if(desc=="+2 per click") extra=2; if(desc=="+5 per click") extra=5;
+
+  eggPower.innerText = `Power active: ${desc} for 20 sec`;
+  let t=20; eggTimer.innerText=`Time left: ${t} sec`;
+  powerCountdown=setInterval(()=>{t--; eggTimer.innerText=`Time left: ${t} sec`;},1000);
+
+  powerTimer = setTimeout(()=>{
+    multiplier=1; extra=0; eggPower.innerText=""; eggTimer.innerText=""; clearInterval(powerCountdown);
+  },20000);
+
+  clickEgg=function(){
+    if(totalClicks<=0) return;
+    eggClicks += multiplier+extra;
+    totalClicks -= multiplier+extra;
+
+    if(eggClicks>=1000) cracks[0].style.opacity=1;
+    if(eggClicks>=5000) cracks[1].style.opacity=1;
+    if(eggClicks>=10000) cracks[2].style.opacity=1;
+
+    if(usedEggLines.length===eggLines.length) usedEggLines=[];
+    let line;
+    do{line = eggLines[Math.random()*eggLines.length|0]}while(usedEggLines.includes(line));
+    usedEggLines.push(line);
+
+    eggCount.innerText = `${totalClicks.toLocaleString()} clicks left`;
+    eggLine.innerText = line;
+
+    if(totalClicks<=0){eggLine.innerText="You did it. Was it worth it?"; eggPower.innerText=""; eggTimer.innerText="";}
+  }
+}
+
+/* ---------- SAVE ONE FOOL ---------- */
+const people = ["Mother","Father","Boyfriend","Girlfriend","Brother","Sister","Teacher","Boss","Best Friend","Stranger","Future You","Clone"];
+const scenarios = ["Oh no! An elevator cable snaps.","The elevator shakes violently.","Gravity is feeling playful today.","A loud metal crack echoes.","Someone forgot maintenance."];
+let usedPeople=[],usedScenarios=[],votes=[0,0],currentChoices=[],countdownTimer;
+
+const eLeft = document.getElementById("eLeft");
+const eRight = document.getElementById("eRight");
+const saveCountdown = document.getElementById("saveCountdown");
+
+function startSave(){
+  voteResult.innerText=""; document.getElementById("nextBtn").classList.add("hidden"); votes=[0,0];
+
+  if(usedPeople.length>people.length-2) usedPeople=[];
+
+  let p1,p2;
+  do{p1=people[Math.random()*people.length|0]}while(usedPeople.includes(p1));
+  usedPeople.push(p1);
+  do{p2=people[Math.random()*people.length|0]}while(usedPeople.includes(p2));
+  usedPeople.push(p2);
+
+  currentChoices=[p1,p2];
+
+  let s; do{s = scenarios[Math.random()*scenarios.length|0]}while(usedScenarios.includes(s));
+  usedScenarios.push(s);
+  scenario.innerText=s;
+
+  leftBtn.innerText=p1; rightBtn.innerText=p2;
+
+  // Reset elevators
+  eLeft.style.top="0px"; eRight.style.top="0px";
+
+  let t=4; saveCountdown.innerText=t;
+  clearInterval(countdownTimer);
+  countdownTimer=setInterval(()=>{
+    t--;
+    saveCountdown.innerText=t;
+    if(t<=0){clearInterval(countdownTimer);fallElevators();}
+  },1000);
+}
+
+function vote(choice){
+  votes[choice]++;
+  clearInterval(countdownTimer); // stop countdown
+  eLeft.style.top="220px"; eRight.style.top="220px"; // animate elevators fall
+  const totalVotes=votes.reduce((a,b)=>a+b,0);
+  const percent=Math.floor((votes[choice]/totalVotes)*100);
+  const voteCount=10000000+votes[choice]*Math.floor(Math.random()*1000);
+  voteResult.innerText=`${percent}% of fools chose this\n(${voteCount.toLocaleString()} votes)`;
+  document.getElementById("nextBtn").classList.remove("hidden");
+}
+
+function fallElevators(){
+  eLeft.style.top="220px"; eRight.style.top="220px";
+  voteResult.innerText="Game Over! You didn’t choose in time!";
+  document.getElementById("nextBtn").classList.remove("hidden");
+}
+
+function nextSave(){startSave();}
+
+/* ---------- SUPPORT ---------- */
+function support(){window.open("https://buymeacoffee.com","_blank");}
+</script>
+
+</body>
+</html>
